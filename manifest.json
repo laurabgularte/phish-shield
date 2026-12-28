@@ -3,7 +3,7 @@
   "name": "PhishShield Pro",
   "version": "1.0.0",
   "description": "Extensão para detecção e análise de phishing em tempo real via heurística de URL e inspeção contextual do DOM.",
-  "permissions": ["storage", "webNavigation", "activeTab", "scripting"],
+  "permissions": ["storage", "webNavigation", "activeTab"],
   "host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "background/service-worker.js",

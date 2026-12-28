@@ -32,10 +32,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         scoreEl.style.color = "#2e7d32";
       }
 
-      flagsList.innerHTML =
-        flags.length > 0
-          ? flags.map((f) => `<li>${f}</li>`).join("")
-          : "<li>Nenhum vetor de risco detectado na URL.</li>";
+      const items = flags.length ? flags : ["Nenhum vetor de risco detectado na URL."];
+      flagsList.replaceChildren(...items.map((f) => {
+        const li = document.createElement("li");
+        li.textContent = f;
+        return li;
+      }));
     },
   );
 });
