@@ -91,7 +91,6 @@ function injectWarningBanner(score, flags) {
       </h2>
       <p style="margin: 0 0 8px 0; font-size: 13px;">O PhishShield detectou anomalias graves nesta página:</p>
       <ul style="margin: 0 0 12px 0; padding-left: 20px; font-size: 12px;">
-        ${flags.map((flag) => `<li style="margin-bottom: 2px;">${flag}</li>`).join("")}
       </ul>
       <button id="phish-shield-dismiss-btn" style="background: #ffffff; color: #d32f2f; border: none; padding: 6px 14px; font-size: 12px; font-weight: bold; cursor: pointer; border-radius: 4px;">
         Ignorar aviso e continuar
@@ -100,6 +99,12 @@ function injectWarningBanner(score, flags) {
   `;
 
   document.body.prepend(banner);
+  const list = banner.querySelector("ul");
+flags.forEach((f) => {
+  const li = document.createElement("li");
+  li.textContent = f;
+  list.append(li);
+});
 
   document
     .getElementById("phish-shield-dismiss-btn")

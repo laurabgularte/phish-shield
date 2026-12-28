@@ -16,6 +16,19 @@ const TARGET_DOMAINS = [
   "whatsapp.com",
   "linkedin.com",
 ];
+const SECOND_LEVEL = ["com.br", "gov.br", "org.br", "net.br"];
+
+function getMainDomain(hostname) {
+  const parts = hostname.split(".");
+  const size = SECOND_LEVEL.includes(parts.slice(-2).join(".")) ? 3 : 2;
+  return parts.slice(-size).join(".");
+}
+
+function isOfficial(hostname) {
+  return TARGET_DOMAINS.some(
+    (td) => hostname === td || hostname.endsWith(`.${td}`),
+  );
+}
 
 function levenshteinDistance(a, b) {
   const matrix = Array.from({ length: a.length + 1 }, () =>
@@ -86,7 +99,7 @@ export function evaluateURLHeuristics(urlString) {
       "recuperar",
     ];
     const matchedKeywords = keywords.filter((kw) => hostname.includes(kw));
-    const isTarget = TARGET_DOMAINS.some((td) => hostname.endsWith(td));
+   const isTarget = isOfficial(hostname);
 
     if (matchedKeywords.length > 0 && !isTarget) {
       riskScore += 25;
@@ -96,8 +109,8 @@ export function evaluateURLHeuristics(urlString) {
     }
 
     // 4. Detecção de Typosquatting (Levenshtein)
-    const mainDomain = domainParts.slice(-2).join(".");
-    for (const target of TARGET_DOMAINS) {
+   const mainDomain = getMainDomain(hostname);
+for (const target of isTarget ? [] : TARGET_DOMAINS) {
       const distance = levenshteinDistance(mainDomain, target);
       if (distance > 0 && distance <= 2) {
         riskScore += 50;
