@@ -1,3 +1,14 @@
+// Resolve endereços relativos ("/ajuda", "//site.com") a partir da página atual
+function toWebURL(value) {
+  if (!value) return null;
+  try {
+    const url = new URL(value, window.location.href);
+    return url.protocol.startsWith("http") ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 function analyzeDOMContext() {
   const domFlags = [];
   let domRiskScore = 0;
@@ -14,50 +25,32 @@ function analyzeDOMContext() {
     );
   }
 
-  // 2. Redirecionamento de Formulário
-  const forms = document.querySelectorAll("form");
-  forms.forEach((form) => {
-    const action = form.getAttribute("action");
-    if (action && action.startsWith("http")) {
-      try {
-        const actionOrigin = new URL(action).origin;
-        if (actionOrigin !== currentOrigin) {
-          domRiskScore += 30;
-          domFlags.push(
-            `Formulário enviando dados para um servidor externo distinto: (${actionOrigin}).`,
-          );
-        }
-      } catch (e) {
-        // URL malformada no atributo action
-      }
-    }
-  });
+  // 2. Formulário com senha enviado para outro servidor (conta uma vez só)
+  const external = [...document.querySelectorAll("form")]
+    .filter((form) => form.querySelector('input[type="password"]'))
+    .map((form) => toWebURL(form.getAttribute("action")))
+    .find((url) => url && url.origin !== currentOrigin);
+  if (external) {
+    domRiskScore += 30;
+    domFlags.push(`Senha enviada para um servidor externo: (${external.origin}).`);
+  }
 
-  // 3. Discrepância em textos de links
-  const links = document.querySelectorAll("a[href]");
-  links.forEach((link) => {
-    const text = link.innerText.trim().toLowerCase();
-    const href = link.getAttribute("href");
+  // 3. Link que mostra um endereço e leva a outro (conta uma vez só)
+  const deceptive = [...document.querySelectorAll("a[href]")].some((link) => {
+    const shown = link.innerText
+      .toLowerCase()
+      .match(/(?:https?:\/\/|www\.)([a-z0-9-]+(?:\.[a-z0-9-]+)+)/);
+    const target = toWebURL(link.getAttribute("href"));
+    if (!shown || !target) return false;
 
-    if (
-      href &&
-      (text.includes("http://") ||
-        text.includes("https://") ||
-        text.includes("www."))
-    ) {
-      try {
-        const targetHost = new URL(
-          href.startsWith("http") ? href : `https://${href}`,
-        ).hostname;
-        if (!text.includes(targetHost)) {
-          domRiskScore += 25;
-          domFlags.push(
-            "Link exibe um endereço visual no texto, mas redireciona para outro domínio.",
-          );
-        }
-      } catch (e) {}
-    }
+    const expected = shown[1].replace(/^www\./, "");
+    const actual = target.hostname.replace(/^www\./, "");
+    return actual !== expected && !actual.endsWith(`.${expected}`);
   });
+  if (deceptive) {
+    domRiskScore += 25;
+    domFlags.push("Link exibe um endereço no texto, mas leva a outro domínio.");
+  }
 
   return {
     score: domRiskScore,
